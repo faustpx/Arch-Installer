@@ -109,7 +109,7 @@ mkfs.btrfs -f "$LINUX_PART"
 mount "$LINUX_PART" /mnt
 btrfs subvolume create /mnt/@
 umount /mnt
-BTRFS_OPTS="noatime,compress=zstd,space_cache=v2"
+BTRFS_OPTS="noatime,compress=zstd:1"
 mount -o "${BTRFS_OPTS},subvol=@" "$LINUX_PART" /mnt
 
 ## EFI Partition 
