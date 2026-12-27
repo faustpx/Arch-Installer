@@ -61,15 +61,17 @@ clear
 # ============================================================
 info "==> Select a disk :"
 # showing all disks 
-mapfile -t disks < <(lsblk -d -p -n -o NAME,SIZE,MODEL | grep -E '^/dev/(sd|nvme|vd)')
+mapfile -t disks < <(lsblk -d -p -n -o NAME,SIZE,TRAN,MODEL | grep -E '^/dev/(sd|nvme|vd)' | grep -v "^/dev/${live_disk:-none} ")
+(( ${#disks[@]} )) || die "No installable disk found."
 for i in "${!disks[@]}"; do
     printf " %d) %s\n" "$((i + 1))" "${disks[i]}"
 done
 
+
 # output the selected disk
 read -rp "Choice : " choice
-[[ "$choice" =~ ^[0-9]+$ ]] || die "Invalid choice: not a number."
-(( choice >= 1 && choice <= ${#disks[@]} )) || die "Invalid choice: out of range."
+[[ "$choice" =~ ^[1-9][0-9]*$ ]] || die "Invalid choice: not a number."
+(( choice <= ${#disks[@]} )) || die "Invalid choice: out of range."
 DISK="${disks[choice-1]%% *}"
 info "Selected: $DISK"
 
@@ -143,8 +145,6 @@ pacman_tweaks() {
     sed -i 's/^#\(VerbosePkgLists\)/\1/'                        /etc/pacman.conf
     sed -i 's/^#ParallelDownloads.*/ParallelDownloads = 5/'     /etc/pacman.conf
     sed -i '/\[multilib\]/,/Include/s/^#//'                     /etc/pacman.conf
-    pacman -Syyu
-
     ok "Pacman Tweaks Done."
 }
 
@@ -203,7 +203,7 @@ select_display_server() {
 # ============================================================
 install_packages() {
     info "Installing ${#PKGS[@]} packages in a single transaction..."
-    retry pacman --noconfirm -S "${PKGS[@]}"
+    retry pacman --noconfirm --needed -Syu "${PKGS[@]}"
     ok "Package installation done."
 }
 
