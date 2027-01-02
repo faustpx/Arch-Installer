@@ -157,11 +157,26 @@ package_list() {
         zram-generator
     )
 
-    amd_drivers=(
-        mesa vulkan-radeon vulkan-icd-loader
-        libva-mesa-driver libva-utils
-        mesa-utils ocl-icd
-    )
+	amd_drivers=(
+		# OpenGL
+		mesa
+		lib32-mesa
+		mesa-utils
+
+		# Vulkan
+		vulkan-radeon
+		lib32-vulkan-radeon
+		vulkan-icd-loader
+
+		# OpenCL
+		opencl-mesa
+		ocl-icd
+		clinfo
+
+		# Video acceleration
+		libva-mesa-driver
+		libva-utils
+	)
 
     audio_pkgs=(
         pipewire pipewire-audio pipewire-alsa pipewire-pulse pipewire-jack
@@ -229,9 +244,9 @@ setup_sysctl_zram() {
     info "Configuring sysctl for zram..."
     cat > /etc/sysctl.d/99-vm-zram-parameters.conf << 'EOF'
 vm.swappiness = 180
+vm.page-cluster = 0
 vm.watermark_boost_factor = 0
 vm.watermark_scale_factor = 125
-vm.page-cluster = 0
 EOF
  
     ok "Sysctl for zram configured."
@@ -349,6 +364,7 @@ run_all() {
     select_display_server
     install_packages
     setup_zram
+    setup_sysctl_zram
     #setup_oomd
     setup_hostname
     setup_locale
